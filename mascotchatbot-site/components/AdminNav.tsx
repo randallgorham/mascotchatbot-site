@@ -7,6 +7,8 @@ const TABS: { href: string; label: string }[] = [
   { href: "/admin", label: "Settings" },
   { href: "/admin/command", label: "Command Center" },
   { href: "/admin/fleet", label: "Fleet" },
+  { href: "/admin/social", label: "Social" },
+  { href: "/admin/mascot", label: "Mascot Chatbot" },
 ];
 
 export default function AdminNav() {

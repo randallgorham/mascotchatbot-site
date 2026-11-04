@@ -1,4 +1,4 @@
-import { getUser, saveUser, hashPassword, makeSessionToken, sessionCookie, clearSessionCookie, getSessionEmail } from "@/lib/auth";
+import { getUser, saveUser, hashPassword, makeSessionToken, sessionCookie, clearSessionCookie, getSessionEmail, isOwner, ownerEmails } from "@/lib/auth";
 import { kvReady, kvGet } from "@/lib/vault";
 import { getOrCreateBot, saveBot, BotConfig, getBot, ownsBot, listBotsFor, createBotFor } from "@/lib/botcfg";
 import { listLeads } from "@/lib/leads";
@@ -167,6 +167,16 @@ export async function POST(req: Request) {
   if (action === "signup") {
     if (!email || !password || password.length < 6) return json({ ok: false, error: "Enter an email and a password of 6+ characters." }, 400);
     if (await getUser(email)) return json({ ok: false, error: "An account with that email already exists — try logging in." }, 400);
+    // Owner access comes from the account's email (OWNER_EMAILS), and sign-up does not verify
+    // that the person owns the address. So a password account for an owner email may only be
+    // created while no owner account exists yet (first-run setup). After that, owners sign in
+    // with their existing account or Google, and nobody can register an owner email.
+    if (isOwner(email)) {
+      const owners = ownerEmails();
+      for (let i = 0; i < owners.length; i++) {
+        if (await getUser(owners[i])) return json({ ok: false, error: "Owner sign-up is closed. Sign in with the existing owner account or Google." }, 403);
+      }
+    }
     const { salt, hash } = await hashPassword(password);
     const name = String(body.name || "").trim() || email.split("@")[0];
     await saveUser({ email, name, salt, hash, createdAt: new Date().toISOString() });
