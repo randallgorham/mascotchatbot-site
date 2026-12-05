@@ -1,65 +1,35 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import SproutStage from "@/components/SproutStage";
 
-/** The MascotChatbot brand bot "Robo" — the original logo robot head/face/eyes/smile/
- *  headset mic boom reproduced EXACTLY (from public/icon.svg), with a body built beneath
- *  it. Head, body, and each arm are separate groups so they animate independently. */
-function RobotSVG({ idPrefix }: { idPrefix: string }) {
-  const p = idPrefix;
-  return (
-    <svg className="bot-svg" viewBox="94 40 192 264" aria-hidden="true">
-      <g className="bot-arm-l">
-        <rect x="124" y="200" width="15" height="48" rx="7.5" fill="#e4e9ef" stroke="#aab4c0" strokeWidth="3" />
-      </g>
-      <g className="bot-arm-r">
-        <rect x="241" y="200" width="15" height="48" rx="7.5" fill="#e4e9ef" stroke="#aab4c0" strokeWidth="3" />
-      </g>
-      <g className="bot-torso">
-        <rect x="146" y="190" width="88" height="82" rx="28" fill="#e4e9ef" stroke="#aab4c0" strokeWidth="3" />
-        <circle cx="190" cy="226" r="10" fill="#2bc4e6" className="bot-core" />
-        <rect x="173" y="250" width="34" height="7" rx="3.5" fill="#cbd3dc" />
-      </g>
-      <g className="bot-head">
-        <rect x="104" y="104" width="14" height="40" rx="7" fill="#3a434f" />
-        <rect x="262" y="104" width="14" height="40" rx="7" fill="#3a434f" />
-        <rect x="115" y="58" width="150" height="116" rx="42" fill="#e4e9ef" stroke="#aab4c0" strokeWidth="3" />
-        <ellipse cx="190" cy="118" rx="60" ry="44" fill="#2b333d" />
-        <rect id={`${p}-eye-l`} className="bot-eye" x="164" y="98" width="14" height="26" rx="7" fill="#2bc4e6" />
-        <rect id={`${p}-eye-r`} className="bot-eye bot-eye-r" x="202" y="98" width="14" height="26" rx="7" fill="#2bc4e6" />
-        <path id={`${p}-mouth`} className="bot-mouth" d="M164 130 Q190 160 216 130 Z" fill="#2bc4e6" />
-        <path d="M112 146 C 116 186, 150 194, 182 176" fill="none" stroke="#3a434f" strokeWidth="8" strokeLinecap="round" />
-        <ellipse cx="184" cy="176" rx="10" ry="7" fill="#3a434f" />
-      </g>
-    </svg>
-  );
-}
-
-/** Big animated logo for the hero — clicking it opens the floating widget. */
+/** Big Sprout for the hero — clicking it opens the floating widget. */
 export function HeroBot() {
   return (
     <div className="relative mx-auto w-full max-w-[440px]">
       <style>{CSS}</style>
-      <div className="pointer-events-none absolute left-1/2 top-[42%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2bc4e6]/15 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-[46%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#A970FF]/20 blur-3xl" />
       <button
         type="button"
-        className="hb group relative mx-auto block w-[320px] max-w-full cursor-pointer border-0 bg-transparent"
-        aria-label="Talk to our mascot"
+        className="hb group relative mx-auto flex w-full max-w-[400px] cursor-pointer flex-col items-center border-0 bg-transparent p-0"
+        aria-label="Talk to Sprout"
         onClick={() => {
           const el = document.querySelector("#bot-stage") as HTMLElement | null;
           el?.click();
         }}
       >
-        <span className="hb-bubble">Hi! I'm Robo — your 24/7 mascot. Ask me anything 👋</span>
-        <span className="hb-stage"><RobotSVG idPrefix="hero" /></span>
-        <span className="hb-shadow" />
+        <span className="hb-bubble">Hi! I&apos;m Sprout — your 24/7 mascot.<br className="md:hidden" /> Ask me anything 👋</span>
+        <span className="hb-stage">
+          <SproutStage variant="hero" />
+          <span className="hb-shadow" />
+        </span>
         <span className="hb-pill"><span className="hb-dot" /> LIVE — TALK TO ME</span>
       </button>
     </div>
   );
 }
 
-/** Floating, click-to-talk MascotChatbot brand bot "Robo" (site-wide). */
+/** Floating, click-to-talk MascotChatbot brand bot "Sprout" (site-wide). */
 export default function BrandBot() {
   const root = useRef<HTMLDivElement>(null);
 
@@ -70,16 +40,16 @@ export default function BrandBot() {
 
     const CFG = {
       greeting:
-        "Hi, I'm Robo — the MascotChatbot! 👋 I'm a live example of exactly what we build for your business: a talking mascot that greets visitors, answers questions, and books appointments 24/7. And the best part — you don't have to type a thing. Just tap the mic and talk to me, and I'll answer any question you've got!",
+        "Hi, I'm Sprout — the MascotChatbot! 👋 I'm a live example of exactly what we build for your business: a talking mascot that greets visitors, answers questions, and books appointments 24/7. And the best part — you don't have to type a thing. Just tap the mic and talk to me, and I'll answer any question you've got!",
       quick: ["What is this?", "Pricing", "Book a demo"],
       answers: [
-        { k: ["what", "this", "who", "explain", "how", "work", "mascot", "chatbot", "do"], a: "I'm Robo — a MascotChatbot. I'm a custom animated mascot that lives on your website, talks to every visitor, answers their questions 24/7, captures leads, and books appointments. Basically a salesperson that never sleeps. Want a free demo?" },
+        { k: ["what", "this", "who", "explain", "how", "work", "mascot", "chatbot", "do"], a: "I'm Sprout — a MascotChatbot. I'm a custom animated mascot that lives on your website, talks to every visitor, answers their questions 24/7, captures leads, and books appointments. Basically a salesperson that never sleeps. Want a free demo?" },
         { k: ["price", "pricing", "cost", "how much", "plan", "plans", "rates"], a: "It's $499 if you pick one of our mascots, or $999 if we animate your own. Want me to book you a quick demo to walk through it?" },
         { k: ["book", "demo", "call", "talk", "human", "start", "appointment", "schedule", "get one", "sign up"], a: "Love it — let's get you a free demo! Drop your name and email in the form on this page, or head to the pricing section to get started. 🚀" },
         { k: ["industry", "business", "work for", "fit", "niche"], a: "We build mascots for any business — electricians, dentists, realtors, gyms, salons, restaurants and more. If you've got a website, we've got a mascot for it. Want a free demo?" },
-        { k: ["hi", "hey", "hello", "yo", "sup"], a: "Hey there! 👋 I'm Robo, the MascotChatbot mascot. Ask me what we do, our pricing, or say 'book a demo' and I'll get you set up!" },
+        { k: ["hi", "hey", "hello", "yo", "sup"], a: "Hey there! 👋 I'm Sprout, the MascotChatbot mascot. Ask me what we do, our pricing, or say 'book a demo' and I'll get you set up!" },
       ],
-      fallback: "Great question! I'm Robo, a MascotChatbot demo — I answer visitors 24/7 and book appointments. Want one like me for your site? Drop your email in the form or book a free demo. 🚀",
+      fallback: "Great question! I'm Sprout, a MascotChatbot demo — I answer visitors 24/7 and book appointments. Want one like me for your site? Drop your email in the form or book a free demo. 🚀",
     };
 
     const W = r;
@@ -130,7 +100,7 @@ export default function BrandBot() {
 
     // ===== streaming speech engine =====
     // Each enqueued sentence kicks off its own TTS fetch immediately (parallel), and a
-    // single worker plays them strictly in order — so Robo starts on sentence 1 while the
+    // single worker plays them strictly in order — so Sprout starts on sentence 1 while the
     // rest are still being rendered. spkSeq lets a new turn cancel an in-flight one.
     let spkItems: { text: string; buf: Promise<ArrayBuffer | null> }[] = [];
     let spkRunning = false;
@@ -248,7 +218,7 @@ export default function BrandBot() {
 
     // pull complete sentences out of the streaming buffer and queue them for speech
     let sayBuf = "";
-    let spokeFirst = false; // the very first chunk breaks a little early so Robo starts talking promptly — but only on a natural clause/sentence boundary so it never sounds clipped or rushed
+    let spokeFirst = false; // the very first chunk breaks a little early so Sprout starts talking promptly — but only on a natural clause/sentence boundary so it never sounds clipped or rushed
     function pumpSentences(end: boolean) {
       for (;;) {
         let cut = -1;
@@ -315,7 +285,7 @@ export default function BrandBot() {
         recog.start();
       } catch { listening = false; }
     }
-    // Hands-free: once the visitor has used the mic, reopen it after Robo finishes talking.
+    // Hands-free: once the visitor has used the mic, reopen it after Sprout finishes talking.
     function relisten() {
       if (!convo || muted || !SR) return;
       if (W.getAttribute("data-state") !== "open") return;
@@ -373,7 +343,7 @@ export default function BrandBot() {
         </div>
         <div className="bot-quick" id="bot-quick"></div>
         <form className="bot-input" id="bot-form" autoComplete="off">
-          <input id="bot-text" type="text" placeholder="Ask Robo…" aria-label="Ask Robo" />
+          <input id="bot-text" type="text" placeholder="Ask Sprout…" aria-label="Ask Sprout" />
           <button type="button" className="bot-mic" id="bot-mic" aria-label="Talk to the mascot">
             <svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z" fill="currentColor" /><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" /></svg>
           </button>
@@ -384,9 +354,9 @@ export default function BrandBot() {
       </div>
 
       <div className="bot-body" id="bot-body">
-        <button className="bot-stage" id="bot-stage" aria-label="Talk to our mascot">
+        <button className="bot-stage" id="bot-stage" aria-label="Talk to Sprout">
           <span className="bot-aura"></span>
-          <span className="bot-puppet"><RobotSVG idPrefix="float" /></span>
+          <span className="bot-puppet"><SproutStage variant="dock" /></span>
           <span className="bot-shadow"></span>
         </button>
         <span className="bot-hint" id="bot-hint">Click me 👋</span>
@@ -396,44 +366,28 @@ export default function BrandBot() {
 }
 
 const CSS = `
-#bot{ --cy:#2bc4e6; --cy-d:#1597b4; --char:#14171c; --ink:#1d2127; position:fixed; right:20px; bottom:16px; z-index:60; font-family:ui-sans-serif,system-ui,Arial,sans-serif; transition:bottom .32s cubic-bezier(.34,1.4,.5,1); will-change:transform; transform:translateZ(0); backface-visibility:hidden; }
+#bot{ --cy:#A970FF; --cy-d:#7C45D6; --char:#14171c; --ink:#1d2127; position:fixed; right:20px; bottom:16px; z-index:60; font-family:ui-sans-serif,system-ui,Arial,sans-serif; transition:bottom .32s cubic-bezier(.34,1.4,.5,1); will-change:transform; transform:translateZ(0); backface-visibility:hidden; }
 #bot[data-state="open"]{ bottom:58px; }
 #bot *{ box-sizing:border-box; }
-.bot-body{ position:relative; width:150px; height:208px; }
-.bot-stage{ position:absolute; inset:0; width:100%; height:100%; border:none; background:none; padding:0; cursor:pointer; animation:botBreathe 4.6s ease-in-out infinite, botSway 7s ease-in-out infinite; transform-origin:50% 100%; will-change:transform; }
-.bot-body.bot-intro .bot-stage{ animation:botIntro .9s cubic-bezier(.2,1.35,.4,1) both, botBreathe 4.6s ease-in-out 1s infinite, botSway 7s ease-in-out 1s infinite; }
-.bot-puppet,.bot-svg{ position:absolute; inset:0; width:100%; height:100%; }
-.bot-svg{ overflow:visible; will-change:transform; }
-.bot-eye{ transform-box:fill-box; transform-origin:center; animation:botBlink 5.2s infinite; }
-@keyframes botBlink{0%,3.4%,100%{transform:scaleY(1)}1.4%,2.2%{transform:scaleY(.08)}}
-.bot-mouth{ transform-box:fill-box; transform-origin:center; transition:transform .05s linear; }
-.bot-head{ transform-box:fill-box; transform-origin:50% 97%; animation:botHeadIdle 6s ease-in-out infinite; }
-.bot-body.bot-talking .bot-head{ animation:botHeadTalk .9s ease-in-out infinite; }
-@keyframes botHeadIdle{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
-.bot-body.bot-nodding .bot-head{ animation:botNod .6s cubic-bezier(.3,1.4,.5,1); }
-@keyframes botHeadTalk{0%{transform:rotate(0)}25%{transform:rotate(1.6deg) translateY(-2px)}60%{transform:rotate(-1.4deg) translateY(1px)}100%{transform:rotate(0)}}
-@keyframes botNod{0%,100%{transform:rotate(0)}45%{transform:rotate(2.4deg) translateY(3px)}}
-.bot-core{ animation:botCore 2.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
-@keyframes botCore{0%,100%{opacity:.6;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
-.bot-bulb{ animation:botCore 2s ease-in-out infinite; }
-.bot-arm-l,.bot-arm-r{ transform-box:fill-box; transform-origin:50% 8%; }
-.bot-body.bot-talking .bot-arm-l{ animation:botWaveL .62s ease-in-out infinite; }
-.bot-body.bot-talking .bot-arm-r{ animation:botWaveR .62s ease-in-out infinite; }
-@keyframes botWaveL{0%,100%{transform:rotate(0)}50%{transform:rotate(16deg)}}
-@keyframes botWaveR{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
-.bot-body.bot-attn .bot-arm-r{ animation:botWaveR .53s ease-in-out 3; }
-.bot-body.bot-attn .bot-eye-r{ animation:botWink .9s ease-in-out; }
-@keyframes botWink{0%,100%{transform:scaleY(1)}28%,52%{transform:scaleY(.08)}}
-.bot-aura{ position:absolute; left:50%; top:46%; width:140px; height:140px; transform:translate(-50%,-50%); background:radial-gradient(circle,rgba(43,196,230,.22),transparent 62%); z-index:0; animation:botAura 3.4s ease-in-out infinite; }
-@keyframes botAura{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(.95)}50%{opacity:.9;transform:translate(-50%,-50%) scale(1.08)}}
-.bot-shadow{ position:absolute; left:50%; bottom:-6px; width:96px; height:13px; transform:translateX(-50%); background:radial-gradient(50% 100% at 50% 50%,rgba(0,0,0,.38),transparent 70%); z-index:0; }
+.bot-body{ position:relative; width:196px; aspect-ratio:634 / 720; height:auto; }
+.bot-stage{ position:absolute; inset:0; width:100%; height:100%; border:none; background:none; padding:0; cursor:pointer; animation:botBreathe 4.6s ease-in-out infinite; transform-origin:50% 100%; will-change:transform; }
+.bot-body.bot-intro .bot-stage{ animation:botIntro .9s cubic-bezier(.2,1.35,.4,1) both, botBreathe 4.6s ease-in-out 1s infinite; }
+.bot-puppet{ position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+.sprout-fig{ position:relative; display:block; width:100%; height:100%; z-index:1; }
+.sprout-fig img,.sprout-fig canvas{ display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; user-select:none; -webkit-user-drag:none; }
+.sprout-fig canvas{ position:absolute; inset:0; opacity:0; }
+.sprout-fig.is-live img{ opacity:0; }
+.sprout-fig.is-live canvas{ opacity:1; }
+.bot-aura{ position:absolute; left:50%; top:42%; width:78%; height:58%; transform:translate(-50%,-50%); background:radial-gradient(circle,rgba(169,112,255,.32),transparent 68%); z-index:0; animation:botAura 3.4s ease-in-out infinite; }
+@keyframes botAura{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.95)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+.bot-shadow{ position:absolute; left:50%; bottom:2%; width:62%; height:14px; transform:translateX(-50%); background:radial-gradient(50% 100% at 50% 50%,rgba(70,40,120,.28),transparent 72%); z-index:0; pointer-events:none; }
 .bot-hint{ position:absolute; left:50%; top:-14px; transform:translateX(-50%); background:var(--char); color:#fff; font-size:12px; font-weight:600; padding:5px 11px; border-radius:14px; white-space:nowrap; box-shadow:0 6px 16px rgba(0,0,0,.25); transition:opacity .3s; }
 .bot-hint::after{ content:""; position:absolute; left:50%; bottom:-5px; transform:translateX(-50%) rotate(45deg); width:9px; height:9px; background:var(--char); }
 #bot[data-state="open"] .bot-hint{ display:none; }
 @keyframes botBreathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.012)}}
 @keyframes botSway{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
 @keyframes botIntro{0%{transform:translateY(150px) scale(.7);opacity:0}60%{transform:translateY(-12px) scale(1.03)}100%{transform:translateY(0) scale(1);opacity:1}}
-.bot-panel{ position:absolute; right:130px; bottom:6px; width:280px; max-width:74vw; display:flex; flex-direction:column; align-items:flex-start; gap:9px; opacity:0; transform:translateY(10px) scale(.96); transform-origin:bottom right; pointer-events:none; transition:opacity .28s ease, transform .34s cubic-bezier(.34,1.4,.5,1); }
+.bot-panel{ position:absolute; right:calc(100% + 10px); bottom:8px; width:280px; max-width:min(280px, calc(100vw - 250px)); display:flex; flex-direction:column; align-items:flex-start; gap:9px; opacity:0; transform:translateY(10px) scale(.96); transform-origin:bottom right; pointer-events:none; transition:opacity .28s ease, transform .34s cubic-bezier(.34,1.4,.5,1); }
 #bot[data-state="open"] .bot-panel{ opacity:1; transform:none; pointer-events:auto; }
 .bot-x{ align-self:flex-end; width:26px; height:26px; border:none; border-radius:50%; cursor:pointer; background:var(--char); color:#fff; font-size:16px; line-height:1; box-shadow:0 4px 12px rgba(0,0,0,.25); }
 .bot-bubble{ position:relative; background:#fff; color:var(--ink); border:2px solid var(--char); border-radius:16px; padding:13px 15px 14px; font-size:14.5px; line-height:1.42; width:100%; box-shadow:0 14px 34px rgba(0,0,0,.16); min-height:20px; }
@@ -446,23 +400,29 @@ const CSS = `
 .bot-chip{ border:1.5px solid #d9dee5; background:#fff; color:var(--ink); font-size:12px; font-weight:600; padding:6px 10px; border-radius:16px; cursor:pointer; transition:all .16s; box-shadow:0 3px 10px rgba(0,0,0,.06); }
 .bot-chip:hover{ border-color:var(--cy); color:var(--cy-d); transform:translateY(-1px); }
 .bot-input{ display:flex; gap:6px; width:100%; background:#fff; border:1.5px solid #d9dee5; border-radius:24px; padding:5px 5px 5px 14px; box-shadow:0 8px 22px rgba(0,0,0,.12); align-items:center; }
-#bot-text{ flex:1; border:none; outline:none; font-size:14px; background:none; color:var(--ink); }
+#bot-text{ flex:1; min-width:0; border:none; outline:none; font-size:14px; background:none; color:var(--ink); }
 .bot-mic{ width:34px; height:34px; flex:0 0 auto; border:1.5px solid #d9dee5; border-radius:50%; cursor:pointer; color:var(--ink); background:#fff; display:grid; place-items:center; transition:all .18s; }
 .bot-mic:hover{ border-color:var(--cy); color:var(--cy-d); }
 .bot-mic.bot-live{ background:var(--cy); color:#fff; border-color:var(--cy); animation:botMic 1s ease-in-out infinite; }
-@keyframes botMic{0%,100%{box-shadow:0 0 0 0 rgba(43,196,230,.5)}50%{box-shadow:0 0 0 7px rgba(43,196,230,0)}}
-.bot-send{ width:36px; height:36px; flex:0 0 auto; border:none; border-radius:50%; cursor:pointer; color:#fff; background:linear-gradient(160deg,var(--cy),var(--cy-d)); display:grid; place-items:center; transition:transform .2s; box-shadow:0 4px 11px rgba(43,196,230,.4); }
+@keyframes botMic{0%,100%{box-shadow:0 0 0 0 rgba(169,112,255,.45)}50%{box-shadow:0 0 0 7px rgba(169,112,255,0)}}
+.bot-send{ width:36px; height:36px; flex:0 0 auto; border:none; border-radius:50%; cursor:pointer; color:#fff; background:linear-gradient(160deg,var(--cy),var(--cy-d)); display:grid; place-items:center; transition:transform .2s; box-shadow:0 4px 11px rgba(169,112,255,.4); }
 .bot-send:hover{ transform:scale(1.08) rotate(8deg); }
-@media (max-width:560px){ #bot{right:12px;bottom:10px} .bot-body{width:112px;height:156px} .bot-panel{right:104px;width:62vw} }
-@media (prefers-reduced-motion:reduce){ #bot .bot-stage,#bot .bot-head,#bot .bot-eye,#bot .bot-eye-r,#bot .bot-core,#bot .bot-bulb,#bot .bot-arm-l,#bot .bot-arm-r{animation:none!important} }
+@media (max-width:560px){
+  #bot{right:8px;bottom:10px}
+  .bot-body{width:124px}
+  .bot-panel{right:calc(100% + 8px);width:min(214px, calc(100vw - 156px));max-width:none}
+  .bot-hint{font-size:11px;padding:4px 9px}
+}
+@media (prefers-reduced-motion:reduce){ #bot .bot-stage,#bot .bot-aura,.hb-stage{animation:none!important} }
 
 /* hero variant */
-.hb{ display:block; }
-.hb-stage{ position:relative; display:block; width:320px; max-width:100%; margin:0 auto; animation:botBreathe 4.6s ease-in-out infinite, botSway 7s ease-in-out infinite; transform-origin:50% 100%; will-change:transform; }
-.hb-stage .bot-svg{ position:relative; inset:auto; width:100%; height:auto; will-change:transform; }
-.hb-stage .bot-eye{ transform-box:fill-box; transform-origin:center; animation:botBlink 5.2s infinite; }
-.hb-bubble{ position:absolute; left:50%; top:-14px; transform:translateX(-50%); background:#fff; border:2px solid var(--char,#14171c); color:#1d2127; font-size:13px; font-weight:600; padding:8px 13px; border-radius:16px; box-shadow:0 10px 26px rgba(0,0,0,.14); white-space:nowrap; max-width:92vw; z-index:5; }
-.hb-shadow{ position:absolute; left:50%; bottom:30px; width:180px; height:20px; transform:translateX(-50%); background:radial-gradient(50% 100% at 50% 50%,rgba(0,0,0,.16),transparent 70%); }
-.hb-pill{ display:inline-flex; align-items:center; gap:7px; margin-top:14px; background:#14171c; color:#fff; font-size:12px; font-weight:700; letter-spacing:.04em; padding:7px 14px; border-radius:999px; }
+.hb{ display:flex; }
+.hb-stage{ position:relative; display:block; width:min(340px, 86vw); aspect-ratio:634 / 720; margin:4px auto 0; animation:botBreathe 5.2s ease-in-out infinite; transform-origin:50% 100%; will-change:transform; }
+.hb-bubble{ position:relative; left:auto; top:auto; transform:none; display:inline-block; margin:0 auto 6px; background:#fff; border:2px solid var(--char,#14171c); color:#1d2127; font-size:13px; font-weight:600; line-height:1.35; text-align:center; padding:8px 14px; border-radius:16px; box-shadow:0 10px 26px rgba(0,0,0,.14); max-width:min(280px, 90vw); z-index:5; }
+@media (min-width:768px){
+  .hb-bubble{ position:absolute; left:50%; top:0; transform:translate(-50%, calc(-100% - 12px)); margin:0; max-width:none; white-space:nowrap; }
+}
+.hb-shadow{ position:absolute; left:50%; bottom:3%; width:58%; height:18px; transform:translateX(-50%); background:radial-gradient(50% 100% at 50% 50%,rgba(90,50,150,.2),transparent 72%); pointer-events:none; z-index:0; }
+.hb-pill{ display:inline-flex; align-items:center; gap:7px; margin-top:12px; background:#14171c; color:#fff; font-size:12px; font-weight:700; letter-spacing:.04em; padding:7px 14px; border-radius:999px; }
 .hb-dot{ width:8px; height:8px; border-radius:50%; background:#22e07a; box-shadow:0 0 0 0 rgba(34,224,122,.6); animation:botMic 1.6s infinite; }
 `;

@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     if (!key) return empty();
     const voice = o.openaiVoice || (bot ? bot.voice : await getSetting("openai_voice", "ash")) || "ash";
     const speed = typeof o.speed === "number" ? o.speed : Number(await getSetting("openai_speed", "1.1")) || 1.1;
-    const sid = bot ? bot.id : "brand"; // homepage Robo + embeddable bots; logged as their telemetry id
+    const sid = bot ? bot.id : "brand"; // homepage Sprout + embeddable bots; logged as their telemetry id
     const recTTS = async (ms: number, fell: boolean) => {
       try {
         await kvIncrBy("stat:" + sid + ":ttssum", Math.round(ms));

@@ -25,7 +25,7 @@ const STEPS = [
   { n: "03", t: "We host it on your site", d: "One line of code. It captures leads and books jobs 24/7. You do nothing." },
 ];
 
-// Full character roster shown in the gallery. Robo is the live, click-to-talk demo.
+// Full character roster shown in the gallery. Sprout is the live, click-to-talk demo.
 const CHARACTERS: { img: string; name: string; niche: string; say: string; ext?: string }[] = [
   { img: "01-realtor-female", name: "Realtor", niche: "Realtor", say: "Pick me!", ext: "png" },
   { img: "02-realtor-glam", name: "Realtor Glam", niche: "Realtor Glam", say: "Pick me!", ext: "png" },
@@ -489,32 +489,22 @@ export default async function Home() {
         <div className="mx-auto max-w-7xl px-5 py-24">
           <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-4xl font-bold tracking-tightest md:text-6xl">Meet the family.</h2>
-            <p className="max-w-sm text-smoke"><b className="text-ink">Robo is live right now</b> — click him in the bottom-right corner (turn your sound on), or tap his card. Tap any mascot to pick it and get started.</p>
+            <p className="max-w-sm text-smoke"><b className="text-ink">Sprout is live right now</b> — click him in the bottom-right corner (turn your sound on), or tap his card. Tap any mascot to pick it and get started.</p>
           </div>
 
-          {/* Robo — live demo */}
-          <OpenMascot className="group mb-10 flex w-full items-center gap-6 rounded-3xl border-2 border-ink bg-ink p-6 text-left text-paper transition hover:opacity-90 md:p-8">
-            <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-paper">
-              <svg width="74" height="56" viewBox="100 52 182 138" aria-hidden="true">
-                <rect x="104" y="104" width="14" height="40" rx="7" fill="#3a434f" />
-                <rect x="262" y="104" width="14" height="40" rx="7" fill="#3a434f" />
-                <rect x="115" y="58" width="150" height="116" rx="42" fill="#e4e9ef" stroke="#aab4c0" strokeWidth="3" />
-                <ellipse cx="190" cy="118" rx="60" ry="44" fill="#2b333d" />
-                <rect x="164" y="98" width="14" height="26" rx="7" fill="#2bc4e6" />
-                <rect x="202" y="98" width="14" height="26" rx="7" fill="#2bc4e6" />
-                <path d="M164 130 Q190 160 216 130 Z" fill="#2bc4e6" />
-                <path d="M112 146 C 116 186, 150 194, 182 176" fill="none" stroke="#3a434f" strokeWidth="8" strokeLinecap="round" />
-                <ellipse cx="184" cy="176" rx="10" ry="7" fill="#3a434f" />
-              </svg>
+          {/* Sprout — live demo */}
+          <OpenMascot className="group mb-10 flex w-full items-center gap-6 rounded-3xl border-2 border-ink bg-ink p-6 text-left text-paper transition hover:opacity-90 md:p-8 md:pr-52">
+            <span className="flex h-[108px] w-[92px] shrink-0 items-center justify-center rounded-2xl bg-[#F4EEFF] p-1.5">
+              <img src="/sprout/stand.png" alt="" width={634} height={720} className="h-full w-full object-contain" />
             </span>
             <span className="flex-1">
               <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-smoke">
                 MascotChatbot <span className="rounded-full bg-[#e3342b] px-2 py-0.5 text-[10px] text-paper">LIVE</span>
               </span>
-              <span className="mt-1 block text-3xl font-bold tracking-tight">Robo</span>
-              <span className="mt-1 block text-smoke">Our own talking mascot — click to chat with him live.</span>
+              <span className="mt-1 block text-3xl font-bold tracking-tight">Sprout</span>
+              <span className="mt-1 block text-smoke">Sprout: our own talking mascot. Click to chat with him live.</span>
             </span>
-            <span className="hidden shrink-0 text-lg font-semibold md:block">talk to Robo →</span>
+            <span className="hidden shrink-0 text-lg font-semibold md:block">talk to Sprout →</span>
           </OpenMascot>
 
           {/* Full roster — click any to pick + go to checkout */}
