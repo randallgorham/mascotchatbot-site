@@ -12,7 +12,7 @@ export default function OpenMascot({
       type="button"
       className={className}
       onClick={() => {
-        const el = document.querySelector("#amp-stage") as HTMLElement | null;
+        const el = (document.querySelector("#bot-stage") || document.querySelector("#amp-stage")) as HTMLElement | null;
         el?.click();
         el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }}

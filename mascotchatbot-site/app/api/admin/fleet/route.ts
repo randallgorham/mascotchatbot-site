@@ -114,9 +114,9 @@ export async function GET(req: Request) {
     });
   }
 
-  // First-party deployments: the homepage Robo ("brand") + the Mr Amp demo ("demo").
+  // First-party deployments: the homepage Sprout ("brand") + the Mr Amp demo ("demo").
   for (const fp of [
-    { id: "brand", business: "Robo — site mascot (mascotchatbot.com)", industry: "First-party" },
+    { id: "brand", business: "Sprout — site mascot (mascotchatbot.com)", industry: "First-party" },
     { id: "demo", business: "Mr Amp — homepage demo", industry: "First-party" },
   ]) {
     const st = await readStats(fp.id, days);
