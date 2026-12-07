@@ -75,6 +75,7 @@ export async function recentRecords(prefix: string, limit: number): Promise<unkn
 
 // All integrations the owner can connect, mapped to their env-var / vault names.
 export const INTEGRATION_ENV: Record<string, string> = {
+  groq: "GROQ_API_KEY",
   openai: "OPENAI_API_KEY",
   anthropic: "ANTHROPIC_API_KEY",
   eleven: "ELEVENLABS_API_KEY",

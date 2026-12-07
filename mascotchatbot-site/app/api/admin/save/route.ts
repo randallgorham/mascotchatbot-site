@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   }
 
   if (body.type === "settings") {
-    if (body.brain) await setSetting("brain", String(body.brain));
+    if (body.brain) await setSetting("ai_brain", String(body.brain));
     if (body.voice) await setSetting("voice", String(body.voice));
     if (body.openaiVoice) await setSetting("openai_voice", String(body.openaiVoice));
     if (typeof body.elevenVoiceId === "string") await setSetting("eleven_voice_id", body.elevenVoiceId.trim());
@@ -38,8 +38,6 @@ export async function POST(req: Request) {
     const bv = (body as { botVoices?: Record<string, string> }).botVoices;
     if (bv && typeof bv === "object") {
       await setSetting("bot_voices", JSON.stringify(bv));
-      // Mr Amp is the live demo bot — keep the homepage voice in sync with his row.
-      if (typeof bv.amp === "string" && bv.amp) await setSetting("openai_voice", bv.amp);
     }
     return json({ ok: true });
   }

@@ -10,6 +10,7 @@ type PayoutRow = { referrer: string; signups: number; conversions: number; owed:
 type Payouts = { ok: boolean; rows: PayoutRow[]; totalOwed: number; totalConversions: number; error?: string };
 type Member = { email: string; role: string; addedAt?: string };
 type Settings = { brain: string; voice: string; openaiVoice: string; elevenVoiceId: string; botVoices: Record<string, string>; ghlCalendarUrl: string; alertEmail: string };
+type ElevenVoice = { id: string; name: string; note: string; preview: string; category: string };
 type Status = {
   auth: boolean;
   signedIn?: boolean;
@@ -27,9 +28,10 @@ const GROUPS: { title: string; items: { id: string; name: string; ph: string; li
   {
     title: "AI & Voice",
     items: [
-      { id: "openai", name: "OpenAI", ph: "sk-...", link: "https://platform.openai.com/api-keys", note: "Mr Amp's brain (GPT) + natural voice (TTS)" },
-      { id: "anthropic", name: "Anthropic (Claude)", ph: "sk-ant-...", link: "https://console.anthropic.com/settings/keys", note: "Alternative AI brain" },
-      { id: "eleven", name: "ElevenLabs", ph: "ElevenLabs API key", link: "https://elevenlabs.io/app/settings/api-keys", note: "Premium, most lifelike voice" },
+      { id: "groq", name: "Groq", ph: "gsk_...", link: "https://console.groq.com/keys", note: "Sprout's brain (default). Fast, and the free tier covers a mascot" },
+      { id: "openai", name: "OpenAI", ph: "sk-...", link: "https://platform.openai.com/api-keys", note: "Backup brain, OpenAI voices, and the demo bots' voices" },
+      { id: "anthropic", name: "Anthropic (Claude)", ph: "sk-ant-...", link: "https://console.anthropic.com/settings/keys", note: "Second backup brain" },
+      { id: "eleven", name: "ElevenLabs", ph: "ElevenLabs API key", link: "https://elevenlabs.io/app/settings/api-keys", note: "Premium, most lifelike voice (Sprout's voice picker reads your voices from here)" },
     ],
   },
   {
@@ -59,8 +61,8 @@ const GROUPS: { title: string; items: { id: string; name: string; ph: string; li
 ];
 
 const MANAGER_TABS: [string, string][] = [
+  ["mascot", "Sprout"],
   ["integrations", "Integrations"],
-  ["mascot", "Mascot"],
   ["voices", "Voices"],
   ["orders", "Orders"],
   ["customers", "Customers"],
@@ -77,9 +79,9 @@ const STAFF_TABS: [string, string][] = [
 
 export default function Admin() {
   const [status, setStatus] = useState<Status | null>(null);
-  const [tab, setTab] = useState<string>("integrations");
+  const [tab, setTab] = useState<string>("mascot");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [settings, setSettings] = useState<Settings>({ brain: "openai", voice: "openai", openaiVoice: "ash", elevenVoiceId: "", botVoices: {}, ghlCalendarUrl: "", alertEmail: "" });
+  const [settings, setSettings] = useState<Settings>({ brain: "groq", voice: "openai", openaiVoice: "ash", elevenVoiceId: "", botVoices: {}, ghlCalendarUrl: "", alertEmail: "" });
   const [teamForm, setTeamForm] = useState({ email: "", role: "staff" });
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,6 +91,11 @@ export default function Admin() {
   const [pay, setPay] = useState<Payouts | null>(null);
   const [payBusy, setPayBusy] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Sprout's ElevenLabs voice picker
+  const [eleven, setEleven] = useState<ElevenVoice[] | null>(null);
+  const [elevenErr, setElevenErr] = useState("");
+  const [elevenQ, setElevenQ] = useState("");
+  const [testing, setTesting] = useState(false);
   // owner sign-in
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [cred, setCred] = useState({ name: "", email: "", password: "" });
@@ -127,6 +134,42 @@ export default function Admin() {
     setPayBusy(false);
   }
   useEffect(() => { if (tab === "referrals" && status?.manage && !pay) loadPay(); }, [tab, status?.manage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadEleven() {
+    setElevenErr("");
+    try {
+      const r = await fetch("/api/admin/voices", { cache: "no-store" });
+      const d = await r.json();
+      if (d.ok) setEleven(d.voices); else { setEleven([]); setElevenErr(d.error || "Couldn't load voices."); }
+    } catch { setEleven([]); setElevenErr("Couldn't load voices."); }
+  }
+  useEffect(() => { if (tab === "mascot" && status?.manage && settings.voice === "eleven" && !eleven) loadEleven(); }, [tab, status?.manage, settings.voice]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function stopAudio() { if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; } setPreviewing(""); }
+  // ElevenLabs' own sample clip: free, no characters used.
+  function playSample(v: ElevenVoice) {
+    stopAudio();
+    if (!v.preview) { setMsg("No free sample for " + v.name + ". Use \"Test Sprout's voice\" after choosing it."); return; }
+    const a = new Audio(v.preview); audioRef.current = a; setPreviewing(v.id);
+    a.onended = () => setPreviewing(""); a.play().catch(() => setPreviewing(""));
+  }
+  // Sprout saying a line in the chosen voice, through the same route visitors hear (uses a few voice characters).
+  async function testSprout() {
+    stopAudio(); setTesting(true); setMsg("");
+    try {
+      const body = settings.voice === "eleven"
+        ? { text: "Hi! I'm Sprout, your twenty-four seven mascot. Ask me anything.", provider: "eleven", elevenVoiceId: settings.elevenVoiceId || undefined }
+        : { text: "Hi! I'm Sprout, your twenty-four seven mascot. Ask me anything.", provider: "openai", openaiVoice: settings.openaiVoice };
+      const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.status !== 200) { setTesting(false); setMsg(settings.voice === "eleven" ? "No sound came back. Check the ElevenLabs key and voice." : "No sound came back. Check the OpenAI key."); return; }
+      const url = URL.createObjectURL(await r.blob());
+      const a = new Audio(url); audioRef.current = a;
+      a.onended = () => { setTesting(false); URL.revokeObjectURL(url); };
+      await a.play();
+    } catch { setTesting(false); }
+  }
+  const currentEleven = eleven ? eleven.find((v) => v.id === settings.elevenVoiceId) : undefined;
+  const elevenShown = (eleven || []).filter((v) => { const q = elevenQ.trim().toLowerCase(); return !q || v.name.toLowerCase().includes(q) || v.id.toLowerCase() === q || v.note.toLowerCase().includes(q); });
 
   async function addMember(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg("");
@@ -246,7 +289,7 @@ export default function Admin() {
             {status?.manage && (
               <a href="/admin/command" className="mb-6 flex flex-col items-start justify-between gap-3 rounded-2xl bg-neutral-900 p-5 text-white transition hover:opacity-90 sm:flex-row sm:items-center">
                 <div>
-                  <span className="font-bold">Command center 📊</span>
+                  <span className="font-bold">Command center</span>
                   <span className="mt-0.5 block text-sm text-white/70">Full business overview — revenue, trends, funnel, affiliate payouts, and per-customer controls.</span>
                 </div>
                 <span className="shrink-0 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-neutral-900">Open command center →</span>
@@ -305,35 +348,97 @@ export default function Admin() {
             )}
 
             {tab === "mascot" && (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-bold">Mr Amp settings</h2>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm"><span className="mb-1 block font-semibold">Brain</span>
-                    <select value={settings.brain} onChange={(e) => setSettings({ ...settings, brain: e.target.value })} className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900"><option value="openai">OpenAI (GPT)</option><option value="anthropic">Anthropic (Claude)</option></select>
-                  </label>
-                  <label className="block text-sm"><span className="mb-1 block font-semibold">Voice</span>
-                    <select value={settings.voice} onChange={(e) => setSettings({ ...settings, voice: e.target.value })} className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900"><option value="openai">OpenAI TTS</option><option value="eleven">ElevenLabs</option></select>
-                  </label>
-                  <label className="block text-sm"><span className="mb-1 block font-semibold">OpenAI voice (Mr Amp)</span>
-                    <select value={settings.openaiVoice} onChange={(e) => setSettings({ ...settings, openaiVoice: e.target.value })} className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900">
-                      <optgroup label="Male voices">{VOICES.filter((v) => v.gender === "male").map((v) => <option key={v.id} value={v.id}>{v.label} — {v.note}</option>)}</optgroup>
-                      <optgroup label="Female voices">{VOICES.filter((v) => v.gender === "female").map((v) => <option key={v.id} value={v.id}>{v.label} — {v.note}</option>)}</optgroup>
-                    </select>
-                  </label>
-                  <label className="block text-sm"><span className="mb-1 block font-semibold">ElevenLabs voice ID</span>
-                    <input value={settings.elevenVoiceId} onChange={(e) => setSettings({ ...settings, elevenVoiceId: e.target.value })} placeholder="e.g. pNInz6obpgDQGcFmaJgB" className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900" />
-                  </label>
-                  <label className="block text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Booking calendar link (GoHighLevel)</span>
-                    <input value={settings.ghlCalendarUrl} onChange={(e) => setSettings({ ...settings, ghlCalendarUrl: e.target.value })} placeholder="https://api.leadconnectorhq.com/widget/booking/XXXXXXXX" className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900" />
-                    <span className="mt-1 block text-xs text-neutral-500">GHL → Calendars → your calendar → Share/Embed → copy the <b>booking widget URL</b>. This powers the &ldquo;Book a demo&rdquo; button and the /book page.</span>
-                  </label>
-                  <label className="block text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Alerts &amp; digest email</span>
-                    <input value={settings.alertEmail} onChange={(e) => setSettings({ ...settings, alertEmail: e.target.value })} placeholder="you@yourbusiness.com" className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900" />
-                    <span className="mt-1 block text-xs text-neutral-500">Where needs-attention alerts, the weekly fleet digest, and trial reminders are sent. Requires a <b>Resend</b> key (Integrations tab) and a <b>CRON_SECRET</b> env var in Vercel for the daily job to run.</span>
-                  </label>
+              <div className="space-y-5">
+                <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+                  <h2 className="text-lg font-bold">Sprout&apos;s brain &amp; voice</h2>
+                  <p className="mt-0.5 text-sm text-neutral-500">Sprout is the mascot visitors talk to on mascotchatbot.com. Changes take effect on his next reply after you save.</p>
+                  <div className="mt-4 rounded-xl bg-neutral-50 px-4 py-3 text-sm">
+                    <span className="font-semibold">Visitors hear now:</span>{" "}
+                    {settings.voice === "eleven"
+                      ? <>ElevenLabs, {currentEleven ? <b>{currentEleven.name}</b> : <b>{settings.elevenVoiceId || "default voice"}</b>}{settings.elevenVoiceId && <span className="ml-1 font-mono text-xs text-neutral-500">({settings.elevenVoiceId})</span>}</>
+                      : <>OpenAI, <b>{(VOICES.find((v) => v.id === settings.openaiVoice) || { label: settings.openaiVoice }).label}</b></>}
+                    <span className="text-neutral-400"> (as of your last save)</span>
+                  </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <label className="block text-sm"><span className="mb-1 block font-semibold">Brain</span>
+                      <select value={settings.brain} onChange={(e) => setSettings({ ...settings, brain: e.target.value })} className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900">
+                        <option value="groq">Groq (default, free tier)</option>
+                        <option value="openai">OpenAI (GPT)</option>
+                        <option value="anthropic">Anthropic (Claude)</option>
+                      </select>
+                      <span className="mt-1 block text-xs text-neutral-500">If this brain is down or has no key, he answers with the next one that has a key: Groq, then OpenAI, then Anthropic.</span>
+                    </label>
+                    <label className="block text-sm"><span className="mb-1 block font-semibold">Voice service</span>
+                      <select value={settings.voice} onChange={(e) => setSettings({ ...settings, voice: e.target.value })} className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900"><option value="eleven">ElevenLabs (most lifelike)</option><option value="openai">OpenAI</option></select>
+                    </label>
+                  </div>
+
+                  {settings.voice === "eleven" && (
+                    <div className="mt-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-semibold">ElevenLabs voice</span>
+                        <button onClick={loadEleven} className="text-xs font-medium text-neutral-500 underline hover:text-neutral-900">Reload my voices</button>
+                      </div>
+                      <input value={elevenQ} onChange={(e) => setElevenQ(e.target.value)} placeholder="Search by name or paste a voice ID" className="mt-2 w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-900" />
+                      {!eleven && !elevenErr && <p className="mt-3 text-sm text-neutral-500">Loading your voices…</p>}
+                      {elevenErr && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{elevenErr}</p>}
+                      {eleven && eleven.length > 0 && (
+                        <div className="mt-2 max-h-80 overflow-y-auto rounded-xl border border-neutral-200">
+                          {elevenShown.map((v, i) => {
+                            const on = v.id === settings.elevenVoiceId;
+                            return (
+                              <div key={v.id} className={"flex items-center gap-3 px-3 py-2.5 " + (i ? "border-t border-neutral-100 " : "") + (on ? "bg-neutral-900 text-white" : "")}>
+                                <button onClick={() => (previewing === v.id ? stopAudio() : playSample(v))} title="Free sample" className={"shrink-0 rounded-full border px-3 py-1 text-xs font-semibold " + (on ? "border-white/40" : "border-neutral-300 hover:border-neutral-900")}>{previewing === v.id ? "Stop" : "Sample"}</button>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-sm font-semibold">{v.name}</div>
+                                  <div className={"truncate text-xs " + (on ? "text-white/70" : "text-neutral-500")}>{v.note || v.category}</div>
+                                </div>
+                                {on ? <span className="shrink-0 text-xs font-semibold">Selected</span>
+                                  : <button onClick={() => setSettings({ ...settings, elevenVoiceId: v.id })} className="shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Use</button>}
+                              </div>
+                            );
+                          })}
+                          {elevenShown.length === 0 && <p className="px-3 py-3 text-sm text-neutral-500">No voice matches. You can paste the ID below.</p>}
+                        </div>
+                      )}
+                      <label className="mt-3 block text-sm"><span className="mb-1 block text-xs font-semibold text-neutral-500">Voice ID</span>
+                        <input value={settings.elevenVoiceId} onChange={(e) => setSettings({ ...settings, elevenVoiceId: e.target.value.trim() })} placeholder="e.g. NMxp5bnMnB1sL7oen8GM" className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2 font-mono text-sm outline-none focus:border-neutral-900" />
+                      </label>
+                      <p className="mt-1 text-xs text-neutral-500">Sample plays ElevenLabs&apos; free clip. To use a voice from the ElevenLabs library, add it to My Voices in ElevenLabs first, then Reload.</p>
+                    </div>
+                  )}
+
+                  {settings.voice === "openai" && (
+                    <label className="mt-5 block text-sm"><span className="mb-1 block font-semibold">OpenAI voice</span>
+                      <select value={settings.openaiVoice} onChange={(e) => setSettings({ ...settings, openaiVoice: e.target.value })} className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900">
+                        <optgroup label="Male voices">{VOICES.filter((v) => v.gender === "male").map((v) => <option key={v.id} value={v.id}>{v.label} — {v.note}</option>)}</optgroup>
+                        <optgroup label="Female voices">{VOICES.filter((v) => v.gender === "female").map((v) => <option key={v.id} value={v.id}>{v.label} — {v.note}</option>)}</optgroup>
+                      </select>
+                    </label>
+                  )}
+
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <button onClick={testSprout} disabled={testing} className="rounded-xl border-2 border-neutral-900 px-5 py-2.5 text-sm font-semibold transition hover:bg-neutral-900 hover:text-white disabled:opacity-50">{testing ? "Playing…" : "Test Sprout's voice"}</button>
+                    <button onClick={saveSettings} disabled={busy} className="rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">Save Sprout</button>
+                    <span className="text-xs text-neutral-500">The test says one short line in the chosen voice (a few voice characters).</span>
+                  </div>
+                  {msg && <p className="mt-3 text-sm font-medium text-neutral-700">{msg}</p>}
                 </div>
-                <button onClick={saveSettings} disabled={busy} className="mt-4 rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">Save settings</button>
-                {msg && <p className="mt-3 text-sm font-medium text-neutral-700">{msg}</p>}
+
+                <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+                  <h2 className="text-lg font-bold">Booking &amp; alerts</h2>
+                  <div className="mt-4 grid gap-4">
+                    <label className="block text-sm"><span className="mb-1 block font-semibold">Booking calendar link (GoHighLevel)</span>
+                      <input value={settings.ghlCalendarUrl} onChange={(e) => setSettings({ ...settings, ghlCalendarUrl: e.target.value })} placeholder="https://api.leadconnectorhq.com/widget/booking/XXXXXXXX" className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900" />
+                      <span className="mt-1 block text-xs text-neutral-500">GHL → Calendars → your calendar → Share/Embed → copy the <b>booking widget URL</b>. This powers the &ldquo;Book a demo&rdquo; button and the /book page.</span>
+                    </label>
+                    <label className="block text-sm"><span className="mb-1 block font-semibold">Alerts &amp; digest email</span>
+                      <input value={settings.alertEmail} onChange={(e) => setSettings({ ...settings, alertEmail: e.target.value })} placeholder="you@yourbusiness.com" className="w-full rounded-xl border-2 border-neutral-200 px-3 py-2.5 outline-none focus:border-neutral-900" />
+                      <span className="mt-1 block text-xs text-neutral-500">Where needs-attention alerts, the weekly fleet digest, and trial reminders are sent. Requires a <b>Resend</b> key (Integrations tab) and a <b>CRON_SECRET</b> env var in Vercel for the daily job to run.</span>
+                    </label>
+                  </div>
+                  <button onClick={saveSettings} disabled={busy} className="mt-4 rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">Save</button>
+                </div>
               </div>
             )}
 
@@ -341,7 +446,7 @@ export default function Admin() {
               <div className="space-y-4">
                 <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
                   <h2 className="text-lg font-bold">Voice casting</h2>
-                  <p className="mt-0.5 text-sm text-neutral-500">Pick a voice for each of our {BOTS.length} demo bots. Tap <b>▶ Preview</b> to hear it, then <b>Save casting</b>. Mr Amp&apos;s pick is what visitors hear live on the homepage.</p>
+                  <p className="mt-0.5 text-sm text-neutral-500">Pick a voice for each of our {BOTS.length} demo bots in the gallery. Tap <b>Preview</b> to hear it, then <b>Save casting</b>. Sprout&apos;s own voice is set on the Sprout tab.</p>
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
                   {BOTS.map((bot, i) => {
@@ -349,7 +454,7 @@ export default function Admin() {
                     return (
                       <div key={bot.id} className={"flex flex-col gap-3 p-4 sm:flex-row sm:items-center " + (i > 0 ? "border-t border-neutral-100 " : "")}>
                         <div className="sm:w-56">
-                          <div className="font-bold">{bot.name}{bot.id === "amp" && <span className="ml-2 rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold text-white align-middle">LIVE</span>}</div>
+                          <div className="font-bold">{bot.name}</div>
                           <div className="text-xs text-neutral-500">{bot.industry}</div>
                         </div>
                         <select value={sel} onChange={(e) => setBotVoice(bot.id, e.target.value)} className="flex-1 rounded-xl border-2 border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-neutral-900">
@@ -358,7 +463,7 @@ export default function Admin() {
                         </select>
                         <button onClick={() => previewVoice(bot.id, sel, bot.name, bot.industry)} disabled={previewing === bot.id}
                           className="shrink-0 rounded-xl border-2 border-neutral-900 px-4 py-2.5 text-sm font-semibold transition hover:bg-neutral-900 hover:text-white disabled:opacity-50">
-                          {previewing === bot.id ? "Playing…" : "▶ Preview"}
+                          {previewing === bot.id ? "Playing…" : "Preview"}
                         </button>
                       </div>
                     );

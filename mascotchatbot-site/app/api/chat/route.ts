@@ -79,17 +79,77 @@ async function recordLatency(sid: string, ms: number, ttft?: number) {
   } catch {}
 }
 
-async function resolveBrain(): Promise<{ provider: "openai" | "anthropic"; key: string } | null> {
-  const brain = await getSetting("brain", "openai");
-  const [openaiKey, anthropicKey] = await Promise.all([getSecret("OPENAI_API_KEY"), getSecret("ANTHROPIC_API_KEY")]);
-  if (brain === "anthropic") {
-    if (anthropicKey) return { provider: "anthropic", key: anthropicKey };
-    if (openaiKey) return { provider: "openai", key: openaiKey };
-  } else {
-    if (openaiKey) return { provider: "openai", key: openaiKey };
-    if (anthropicKey) return { provider: "anthropic", key: anthropicKey };
+// ---- brains ----
+// Groq is the default brain (fast, and its free tier covers a mascot's traffic). OpenAI and Anthropic
+// stay as backups: if the chosen brain has no key or fails, the next one with a key answers, so the
+// mascot never goes quiet. The owner picks the first choice in Admin > Sprout ("ai_brain" setting;
+// the older "brain" setting from the Mr Amp days is no longer read).
+type Provider = "groq" | "openai" | "anthropic";
+type Brain = { provider: Provider; key: string };
+const GROQ_MODELS: [string, Record<string, unknown>][] = [
+  ["openai/gpt-oss-120b", { reasoning_effort: "low" }],
+  ["qwen/qwen3.8-27b", { reasoning_effort: "none" }],
+  ["openai/gpt-oss-20b", { reasoning_effort: "low" }],
+];
+const KEY_NAME: Record<Provider, string> = { groq: "GROQ_API_KEY", openai: "OPENAI_API_KEY", anthropic: "ANTHROPIC_API_KEY" };
+
+async function resolveBrains(): Promise<Brain[]> {
+  const pick = (await getSetting("ai_brain", "groq")) as Provider;
+  const order: Provider[] = [];
+  for (const p of [pick, "groq", "openai", "anthropic"] as Provider[]) if (KEY_NAME[p] && !order.includes(p)) order.push(p);
+  const keys = await Promise.all(order.map((p) => getSecret(KEY_NAME[p])));
+  const out: Brain[] = [];
+  order.forEach((p, i) => { if (keys[i]) out.push({ provider: p, key: keys[i] }); });
+  return out;
+}
+
+const clean = (t: string) => t.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+type Msg = { role: string; content: string };
+
+// OpenAI-style chat call (Groq speaks the same API). Groq walks its model list until one answers.
+async function compatFetch(b: Brain, system: string, msgs: Msg[], stream: boolean): Promise<Response | null> {
+  const url = b.provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+  const models: [string, Record<string, unknown>][] = b.provider === "groq" ? GROQ_MODELS : [["gpt-4o-mini", {}]];
+  for (const [model, extra] of models) {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + b.key },
+      body: JSON.stringify({
+        model, ...extra,
+        messages: [{ role: "system", content: system }, ...msgs],
+        // gpt-oss counts its short thinking against this budget, so Groq gets room for it.
+        max_tokens: b.provider === "groq" ? 400 : 120,
+        temperature: 0.7,
+        ...(stream ? { stream: true } : {}),
+      }),
+    }).catch(() => null);
+    if (r && r.ok) return r;
   }
   return null;
+}
+
+async function anthropicReply(b: Brain, system: string, msgs: Msg[]): Promise<string> {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": b.key, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: "claude-3-5-haiku-latest", max_tokens: 130, system, messages: msgs }),
+  }).catch(() => null);
+  if (!r || !r.ok) return "";
+  const j = await r.json().catch(() => null);
+  return clean((j && j.content && j.content[0] && String(j.content[0].text || "")) || "");
+}
+
+// One full reply, trying each brain in order.
+async function replyOnce(brains: Brain[], system: string, msgs: Msg[]): Promise<string> {
+  for (const b of brains) {
+    if (b.provider === "anthropic") { const t = await anthropicReply(b, system, msgs); if (t) return t; continue; }
+    const r = await compatFetch(b, system, msgs, false);
+    if (!r) continue;
+    const j = await r.json().catch(() => null);
+    const t = clean((j && j.choices && j.choices[0] && j.choices[0].message && String(j.choices[0].message.content || "")) || "");
+    if (t) return t;
+  }
+  return "";
 }
 
 export async function POST(req: Request) {
@@ -159,9 +219,9 @@ export async function POST(req: Request) {
       }
     }
 
-    const brain = await resolveBrain();
-    if (!brain) {
-      return json({ reply: bot ? "I'm not fully switched on yet — please try again in a moment." : "My AI brain isn't switched on quite yet! Drop your email in the form below and the MascotChatbot team will get you set up. ⚡" });
+    const brains = await resolveBrains();
+    if (!brains.length) {
+      return json({ reply: bot ? "I'm not fully switched on yet — please try again in a moment." : "My AI brain isn't switched on quite yet! Drop your email in the form below and the MascotChatbot team will get you set up." });
     }
     const system = bot ? botSystemPrompt(bot) : (persona === "brand" ? BRAND_SYSTEM : SYSTEM);
 
@@ -171,16 +231,17 @@ export async function POST(req: Request) {
       const enc = new TextEncoder();
       const rs = new ReadableStream({
         async start(controller) {
+          const t0 = Date.now();
+          let ttft = -1, sent = false;
           try {
-            if (brain.provider === "openai") {
-              const t0 = Date.now();
-              let ttft = -1;
-              const rr = await fetch("https://api.openai.com/v1/chat/completions", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: "Bearer " + brain.key },
-                body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: system }, ...trimmed], max_tokens: 120, temperature: 0.7, stream: true }),
-              });
-              if (!rr.ok || !rr.body) { controller.enqueue(enc.encode("Ask me that again?")); await kvIncr("stat:" + sid + ":errs"); controller.close(); return; }
+            for (const b of brains) {
+              if (b.provider === "anthropic") {
+                const t = await anthropicReply(b, system, trimmed);
+                if (t) { ttft = Date.now() - t0; controller.enqueue(enc.encode(t)); sent = true; break; }
+                continue;
+              }
+              const rr = await compatFetch(b, system, trimmed, true);
+              if (!rr || !rr.body) continue;
               const reader = rr.body.getReader();
               const dec = new TextDecoder();
               let buf = "";
@@ -198,27 +259,16 @@ export async function POST(req: Request) {
                   try {
                     const j = JSON.parse(d);
                     const piece = j && j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
-                    if (piece) { if (ttft < 0) ttft = Date.now() - t0; controller.enqueue(enc.encode(piece)); }
+                    if (piece) { if (ttft < 0) ttft = Date.now() - t0; controller.enqueue(enc.encode(piece)); sent = true; }
                   } catch {}
                 }
               }
-              await recordLatency(sid, Date.now() - t0, ttft < 0 ? undefined : ttft);
-            } else {
-              const t0 = Date.now();
-              const rr = await fetch("https://api.anthropic.com/v1/messages", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "x-api-key": brain.key, "anthropic-version": "2023-06-01" },
-                body: JSON.stringify({ model: "claude-3-5-haiku-latest", max_tokens: 130, system, messages: trimmed }),
-              });
-              const j = await rr.json();
-              const reply = (j && j.content && j.content[0] && String(j.content[0].text || "").trim()) || "Ask me that again?";
-              if (FALLBACKS.has(reply)) await kvIncr("stat:" + sid + ":errs");
-              const ms = Date.now() - t0;
-              await recordLatency(sid, ms, ms);
-              controller.enqueue(enc.encode(reply));
+              if (sent) break;
             }
+            if (sent) await recordLatency(sid, Date.now() - t0, ttft < 0 ? undefined : ttft);
+            else { controller.enqueue(enc.encode("Ask me that again?")); await kvIncr("stat:" + sid + ":errs"); }
           } catch {
-            controller.enqueue(enc.encode("Oops, I glitched for a second — try that again?"));
+            if (!sent) controller.enqueue(enc.encode("Oops, I glitched for a second — try that again?"));
             await kvIncr("stat:" + sid + ":errs");
           }
           controller.close();
@@ -227,39 +277,10 @@ export async function POST(req: Request) {
       return new Response(rs, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...CORS } });
     }
 
-    if (brain.provider === "anthropic") {
-      const t0 = Date.now();
-      const r = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-api-key": brain.key, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: "claude-3-5-haiku-latest", max_tokens: 130, system, messages: trimmed }),
-      });
-      const j = await r.json();
-      const reply = (j && j.content && j.content[0] && String(j.content[0].text || "").trim()) || "Ask me that again?";
-      const ms = Date.now() - t0;
-      await recordLatency(sid, ms);
-      if (!r.ok || FALLBACKS.has(reply)) await kvIncr("stat:" + sid + ":errs");
-      return json({ reply });
-    }
-
     const t0 = Date.now();
-    const r = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + brain.key },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [{ role: "system", content: system }, ...trimmed],
-        max_tokens: 120,
-        temperature: 0.7,
-      }),
-    });
-    const j = await r.json();
-    const reply =
-      (j && j.choices && j.choices[0] && j.choices[0].message && String(j.choices[0].message.content || "").trim()) ||
-      "Ask me that again?";
-    const ms = Date.now() - t0;
-    await recordLatency(sid, ms);
-    if (!r.ok || FALLBACKS.has(reply)) await kvIncr("stat:" + sid + ":errs");
+    const reply = (await replyOnce(brains, system, trimmed)) || "Ask me that again?";
+    await recordLatency(sid, Date.now() - t0);
+    if (FALLBACKS.has(reply)) await kvIncr("stat:" + sid + ":errs");
     return json({ reply });
   } catch {
     return json({ reply: "Oops, I glitched for a second — try that again?" });

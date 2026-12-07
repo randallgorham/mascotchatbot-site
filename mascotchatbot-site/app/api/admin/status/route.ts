@@ -54,13 +54,13 @@ export async function GET(req: Request) {
     botVoices: Record<string, string>;
     ghlCalendarUrl: string;
     alertEmail: string;
-  } = { brain: "openai", voice: "openai", openaiVoice: "ash", elevenVoiceId: "", botVoices: {}, ghlCalendarUrl: "", alertEmail: "" };
+  } = { brain: "groq", voice: "openai", openaiVoice: "ash", elevenVoiceId: "", botVoices: {}, ghlCalendarUrl: "", alertEmail: "" };
   let team: unknown[] = [];
   if (manage) {
     const ids = Object.keys(INTEGRATION_ENV);
     for (let i = 0; i < ids.length; i++) integrations[ids[i]] = await secretStatus(INTEGRATION_ENV[ids[i]]);
     const [brain, voice, openaiVoice, elevenVoiceId, botVoicesRaw, ghlCalendarUrl, alertEmail] = await Promise.all([
-      getSetting("brain", "openai"),
+      getSetting("ai_brain", "groq"),
       getSetting("voice", "openai"),
       getSetting("openai_voice", "ash"),
       getSetting("eleven_voice_id", ""),
